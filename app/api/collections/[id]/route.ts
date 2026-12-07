@@ -1,0 +1,36 @@
+import { jsonError, jsonOk } from "@/lib/api";
+import { assertSameOriginMutation } from "@/lib/security/request-origin";
+import { requireUser } from "@/server/auth/session";
+import {
+  deleteCollection,
+  updateCollection,
+} from "@/server/collections/service";
+
+type RouteContext = {
+  params: Promise<{ id: string }>;
+};
+
+export async function PATCH(request: Request, context: RouteContext) {
+  try {
+    assertSameOriginMutation(request);
+    const user = await requireUser();
+    const { id } = await context.params;
+    const body = await request.json();
+    const collection = await updateCollection(user.id, id, body);
+    return jsonOk({ collection });
+  } catch (error) {
+    return jsonError(error);
+  }
+}
+
+export async function DELETE(request: Request, context: RouteContext) {
+  try {
+    assertSameOriginMutation(request);
+    const user = await requireUser();
+    const { id } = await context.params;
+    const result = await deleteCollection(user.id, id);
+    return jsonOk(result);
+  } catch (error) {
+    return jsonError(error);
+  }
+}
