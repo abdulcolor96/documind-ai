@@ -23,6 +23,7 @@ export type HeaderUser = {
   name?: string | null;
   email?: string | null;
   image?: string | null;
+  isDemo?: boolean;
 };
 
 function pageMeta(pathname: string) {
@@ -38,11 +39,13 @@ function pageMeta(pathname: string) {
 type AppHeaderProps = {
   user: HeaderUser | null;
   recentConversations?: SidebarConversation[];
+  isDemo?: boolean;
 };
 
 export function AppHeader({
   user,
   recentConversations = [],
+  isDemo = false,
 }: AppHeaderProps) {
   const pathname = usePathname();
   const [open, setOpen] = useState(false);
@@ -69,6 +72,7 @@ export function AppHeader({
           <AppSidebar
             onNavigate={() => setOpen(false)}
             recentConversations={recentConversations}
+            isDemo={isDemo}
           />
         </SheetContent>
       </Sheet>

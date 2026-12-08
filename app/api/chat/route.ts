@@ -7,7 +7,7 @@ import { z } from "zod";
 
 import { jsonError } from "@/lib/api";
 import { AppError } from "@/lib/errors";
-import { requireUser } from "@/server/auth/session";
+import { requireWritableUser } from "@/server/auth/session";
 import { createChatModel } from "@/server/chat/provider";
 import {
   buildGroundingInstructions,
@@ -35,7 +35,7 @@ const bodySchema = z.object({
 export async function POST(request: Request) {
   try {
     assertSameOriginMutation(request);
-    const user = await requireUser();
+    const user = await requireWritableUser();
     await assertChatRateLimit(user.id, request);
 
     const json = await request.json();

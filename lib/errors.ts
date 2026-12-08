@@ -1,5 +1,6 @@
 export type AppErrorCode =
   | "UNAUTHORIZED"
+  | "FORBIDDEN"
   | "NOT_FOUND"
   | "VALIDATION_ERROR"
   | "RATE_LIMITED"
@@ -24,6 +25,10 @@ export class AppError extends Error {
 
 export function unauthorized(message = "Authentication required.") {
   return new AppError("UNAUTHORIZED", message, 401);
+}
+
+export function forbidden(message = "You do not have permission to perform this action.") {
+  return new AppError("FORBIDDEN", message, 403);
 }
 
 export function notFound(message = "Resource not found.") {

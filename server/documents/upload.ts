@@ -5,6 +5,7 @@ import { after } from "next/server";
 import { getServerEnv } from "@/lib/env/server";
 import { notFound, quotaExceeded, validationError } from "@/lib/errors";
 import { prisma } from "@/lib/prisma";
+import { assertUserIdWritable } from "@/server/auth/demo-guard";
 import { assertAllowedUpload } from "@/server/documents/validation";
 import { processDocumentIngestion } from "@/server/ingestion/pipeline";
 import { createStorageKey, getStorage, sha256 } from "@/server/storage";
@@ -72,6 +73,7 @@ export async function uploadDocument(input: {
   file: File;
   collectionId?: string | null;
 }) {
+  await assertUserIdWritable(input.userId);
   const env = getServerEnv();
   const buffer = Buffer.from(await input.file.arrayBuffer());
 
@@ -135,6 +137,7 @@ export async function uploadDocument(input: {
 }
 
 export async function retryDocumentProcessing(userId: string, documentId: string) {
+  await assertUserIdWritable(userId);
   // Atomic claim: only one concurrent retry can move failed → processing.
   const claimed = await prisma.document.updateMany({
     where: { id: documentId, userId, status: "failed" },

@@ -4,6 +4,7 @@ import { z } from "zod";
 
 import { notFound, validationError } from "@/lib/errors";
 import { prisma } from "@/lib/prisma";
+import { assertUserIdWritable } from "@/server/auth/demo-guard";
 import type { CitationDto } from "@/server/chat/citations";
 import { citationsFromChunks } from "@/server/chat/citations";
 import {
@@ -74,6 +75,7 @@ export async function prepareChatTurn(input: {
   conversationId: string;
   question: string;
 }): Promise<ChatTurn> {
+  await assertUserIdWritable(input.userId);
   const conversation = await prisma.conversation.findFirst({
     where: {
       id: input.conversationId,
@@ -195,6 +197,7 @@ export async function prepareRegenerateTurn(input: {
   userId: string;
   conversationId: string;
 }): Promise<ChatTurn> {
+  await assertUserIdWritable(input.userId);
   const conversation = await prisma.conversation.findFirst({
     where: {
       id: input.conversationId,

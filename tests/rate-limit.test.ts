@@ -15,12 +15,10 @@ function configureLimits(chat: string, upload: string) {
   resetRateLimitForTests();
 }
 
-describe("rate limiting (in-memory fallback)", () => {
+describe("rate limiting (in-memory per instance)", () => {
   afterEach(() => {
     resetRateLimitForTests();
     resetServerEnvCacheForTests();
-    delete process.env.UPSTASH_REDIS_REST_URL;
-    delete process.env.UPSTASH_REDIS_REST_TOKEN;
     delete process.env.CHAT_RATE_LIMIT_PER_MINUTE;
     delete process.env.UPLOAD_RATE_LIMIT_PER_MINUTE;
   });

@@ -39,11 +39,14 @@ import { cn } from "@/lib/utils";
 type CollectionsManagerProps = {
   initialCollections: CollectionDto[];
   documents: DocumentDto[];
+  /** Server-derived demo flag — UI only; APIs still enforce authorization. */
+  readOnly?: boolean;
 };
 
 export function CollectionsManager({
   initialCollections,
   documents: initialDocuments,
+  readOnly = false,
 }: CollectionsManagerProps) {
   const [collections, setCollections] =
     useState<CollectionDto[]>(initialCollections);
@@ -280,22 +283,35 @@ export function CollectionsManager({
 
   return (
     <div className="space-y-4">
-      <div className="flex justify-end">
-        <Button type="button" size="sm" onClick={openCreate}>
-          <FolderPlusIcon data-icon="inline-start" />
-          New collection
-        </Button>
-      </div>
+      {readOnly ? (
+        <div className="rounded-xl border border-dashed bg-muted/30 px-4 py-3 text-sm text-muted-foreground">
+          Demo collections are view-only. Creating, renaming, deleting, and
+          assigning documents is disabled.
+        </div>
+      ) : (
+        <div className="flex justify-end">
+          <Button type="button" size="sm" onClick={openCreate}>
+            <FolderPlusIcon data-icon="inline-start" />
+            New collection
+          </Button>
+        </div>
+      )}
 
       {collections.length === 0 ? (
         <EmptyState
           icon={FolderPlusIcon}
           title="No collections yet"
-          description="Create a collection to organize documents and quickly scope chat to a folder."
+          description={
+            readOnly
+              ? "No sample collections are available in this demo workspace."
+              : "Create a collection to organize documents and quickly scope chat to a folder."
+          }
           action={
-            <Button type="button" size="sm" onClick={openCreate}>
-              Create collection
-            </Button>
+            readOnly ? undefined : (
+              <Button type="button" size="sm" onClick={openCreate}>
+                Create collection
+              </Button>
+            )
           }
         />
       ) : (
@@ -329,33 +345,35 @@ export function CollectionsManager({
                         {formatRelativeTime(collection.updatedAt)}
                       </span>
                     </button>
-                    <DropdownMenu>
-                      <DropdownMenuTrigger asChild>
-                        <Button
-                          type="button"
-                          size="icon-xs"
-                          variant="ghost"
-                          aria-label={`Actions for ${collection.name}`}
-                        >
-                          <MoreHorizontalIcon />
-                        </Button>
-                      </DropdownMenuTrigger>
-                      <DropdownMenuContent align="end">
-                        <DropdownMenuItem
-                          onClick={() => openRename(collection)}
-                        >
-                          <PencilIcon />
-                          Rename
-                        </DropdownMenuItem>
-                        <DropdownMenuItem
-                          variant="destructive"
-                          onClick={() => setDeleteTarget(collection)}
-                        >
-                          <Trash2Icon />
-                          Delete
-                        </DropdownMenuItem>
-                      </DropdownMenuContent>
-                    </DropdownMenu>
+                    {!readOnly ? (
+                      <DropdownMenu>
+                        <DropdownMenuTrigger asChild>
+                          <Button
+                            type="button"
+                            size="icon-xs"
+                            variant="ghost"
+                            aria-label={`Actions for ${collection.name}`}
+                          >
+                            <MoreHorizontalIcon />
+                          </Button>
+                        </DropdownMenuTrigger>
+                        <DropdownMenuContent align="end">
+                          <DropdownMenuItem
+                            onClick={() => openRename(collection)}
+                          >
+                            <PencilIcon />
+                            Rename
+                          </DropdownMenuItem>
+                          <DropdownMenuItem
+                            variant="destructive"
+                            onClick={() => setDeleteTarget(collection)}
+                          >
+                            <Trash2Icon />
+                            Delete
+                          </DropdownMenuItem>
+                        </DropdownMenuContent>
+                      </DropdownMenu>
+                    ) : null}
                   </div>
                 </li>
               ))}
@@ -375,14 +393,16 @@ export function CollectionsManager({
                     </p>
                   </div>
                   <div className="flex gap-2">
-                    <Button
-                      type="button"
-                      size="sm"
-                      variant="outline"
-                      onClick={() => openRename(selected)}
-                    >
-                      Rename
-                    </Button>
+                    {!readOnly ? (
+                      <Button
+                        type="button"
+                        size="sm"
+                        variant="outline"
+                        onClick={() => openRename(selected)}
+                      >
+                        Rename
+                      </Button>
+                    ) : null}
                     <Button asChild size="sm">
                       <Link href={`/documents?collectionId=${selected.id}`}>
                         Open in documents
@@ -400,7 +420,9 @@ export function CollectionsManager({
                   </div>
                   {selectedMembers.length === 0 ? (
                     <p className="rounded-lg border border-dashed px-3 py-6 text-sm text-muted-foreground">
-                      No documents assigned yet. Add one below.
+                      {readOnly
+                        ? "No documents in this sample collection."
+                        : "No documents assigned yet. Add one below."}
                     </p>
                   ) : (
                     <ul className="divide-y rounded-lg border">
@@ -417,67 +439,77 @@ export function CollectionsManager({
                               {document.status}
                             </p>
                           </div>
-                          <Button
-                            type="button"
-                            size="xs"
-                            variant="ghost"
-                            disabled={assignBusy === document.id}
-                            onClick={() =>
-                              void assignDocument(document.id, null)
-                            }
-                          >
-                            Remove
-                          </Button>
+                          {!readOnly ? (
+                            <Button
+                              type="button"
+                              size="xs"
+                              variant="ghost"
+                              disabled={assignBusy === document.id}
+                              onClick={() =>
+                                void assignDocument(document.id, null)
+                              }
+                            >
+                              Remove
+                            </Button>
+                          ) : (
+                            <Button asChild size="xs" variant="ghost">
+                              <Link href={`/documents?q=${encodeURIComponent(document.title)}`}>
+                                View
+                              </Link>
+                            </Button>
+                          )}
                         </li>
                       ))}
                     </ul>
                   )}
                 </div>
 
-                <div>
-                  <h3 className="mb-2 text-sm font-medium">Add documents</h3>
-                  {available.length === 0 ? (
-                    <p className="text-sm text-muted-foreground">
-                      Every document is already in this collection, or you have
-                      none uploaded.
-                    </p>
-                  ) : (
-                    <ul className="max-h-64 space-y-1 overflow-y-auto rounded-lg border p-1.5">
-                      {available.map((document) => {
-                        const previousName = collectionNameById(
-                          document.collectionId,
-                        );
-                        return (
-                          <li
-                            key={document.id}
-                            className="flex items-center justify-between gap-2 rounded-md px-2 py-2 hover:bg-muted/40"
-                          >
-                            <div className="min-w-0">
-                              <p className="truncate text-sm">
-                                {document.title}
-                              </p>
-                              <p className="text-[11px] text-muted-foreground">
-                                {previousName
-                                  ? `In “${previousName}”`
-                                  : "Unassigned"}{" "}
-                                · {document.status}
-                              </p>
-                            </div>
-                            <Button
-                              type="button"
-                              size="xs"
-                              variant="outline"
-                              disabled={assignBusy === document.id}
-                              onClick={() => requestAdd(document)}
+                {!readOnly ? (
+                  <div>
+                    <h3 className="mb-2 text-sm font-medium">Add documents</h3>
+                    {available.length === 0 ? (
+                      <p className="text-sm text-muted-foreground">
+                        Every document is already in this collection, or you have
+                        none uploaded.
+                      </p>
+                    ) : (
+                      <ul className="max-h-64 space-y-1 overflow-y-auto rounded-lg border p-1.5">
+                        {available.map((document) => {
+                          const previousName = collectionNameById(
+                            document.collectionId,
+                          );
+                          return (
+                            <li
+                              key={document.id}
+                              className="flex items-center justify-between gap-2 rounded-md px-2 py-2 hover:bg-muted/40"
                             >
-                              {previousName ? "Move" : "Add"}
-                            </Button>
-                          </li>
-                        );
-                      })}
-                    </ul>
-                  )}
-                </div>
+                              <div className="min-w-0">
+                                <p className="truncate text-sm">
+                                  {document.title}
+                                </p>
+                                <p className="text-[11px] text-muted-foreground">
+                                  {previousName
+                                    ? `In “${previousName}”`
+                                    : "Unassigned"}{" "}
+                                  · {document.status}
+                                </p>
+                              </div>
+                              <Button
+                                type="button"
+                                size="xs"
+                                variant="outline"
+                                disabled={assignBusy === document.id}
+                                onClick={() => requestAdd(document)}
+                              >
+                                {previousName ? "Move" : "Add"}
+                              </Button>
+                            </li>
+                          );
+                        })}
+                      </ul>
+                    )}
+                  </div>
+                ) : null}
               </div>
             ) : (
               <p className="px-4 py-10 text-sm text-muted-foreground">

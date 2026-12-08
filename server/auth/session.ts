@@ -2,12 +2,14 @@ import "server-only";
 
 import { auth } from "@/auth";
 import { unauthorized } from "@/lib/errors";
+import { assertDemoWritable } from "@/server/auth/demo-guard";
 
 export type SessionUser = {
   id: string;
   email?: string | null;
   name?: string | null;
   image?: string | null;
+  isDemo: boolean;
 };
 
 export async function getCurrentUser(): Promise<SessionUser | null> {
@@ -23,6 +25,7 @@ export async function getCurrentUser(): Promise<SessionUser | null> {
     email: user.email,
     name: user.name,
     image: user.image,
+    isDemo: Boolean(user.isDemo),
   };
 }
 
@@ -32,5 +35,12 @@ export async function requireUser(): Promise<SessionUser> {
   if (!user) {
     throw unauthorized();
   }
+  return user;
+}
+
+/** Authenticated non-demo user required for workspace mutations. */
+export async function requireWritableUser(): Promise<SessionUser> {
+  const user = await requireUser();
+  assertDemoWritable(user);
   return user;
 }

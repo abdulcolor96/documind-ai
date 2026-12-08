@@ -11,7 +11,7 @@ const serverEnvSchema = z.object({
   // Database (phase 2)
   DATABASE_URL: z.preprocess(emptyToUndefined, z.string().url().optional()),
 
-  // Auth.js — GitHub OAuth (phase 2)
+  // Auth.js — GitHub OAuth + credentials (database sessions)
   AUTH_SECRET: z.preprocess(emptyToUndefined, z.string().min(1).optional()),
   AUTH_GITHUB_ID: z.preprocess(emptyToUndefined, z.string().min(1).optional()),
   AUTH_GITHUB_SECRET: z.preprocess(
@@ -59,16 +59,10 @@ const serverEnvSchema = z.object({
   CHAT_RATE_LIMIT_PER_MINUTE: z.coerce.number().int().positive().default(20),
   UPLOAD_RATE_LIMIT_PER_MINUTE: z.coerce.number().int().positive().default(10),
 
-  // Optional shared rate-limit store (Upstash Redis). When unset, an
-  // in-process fallback is used for local development only.
-  UPSTASH_REDIS_REST_URL: z.preprocess(
-    emptyToUndefined,
-    z.string().url().optional(),
-  ),
-  UPSTASH_REDIS_REST_TOKEN: z.preprocess(
-    emptyToUndefined,
-    z.string().min(1).optional(),
-  ),
+  // Auth / demo rate limits (sliding 1-minute windows; in-memory per instance)
+  AUTH_LOGIN_LIMIT_PER_MINUTE: z.coerce.number().int().positive().default(10),
+  AUTH_REGISTER_LIMIT_PER_MINUTE: z.coerce.number().int().positive().default(5),
+  AUTH_DEMO_LIMIT_PER_MINUTE: z.coerce.number().int().positive().default(5),
 });
 
 export type ServerEnv = z.infer<typeof serverEnvSchema>;
@@ -99,17 +93,11 @@ export function resetServerEnvCacheForTests() {
   cached = null;
 }
 
-/** Assert phase-2+ secrets are present before those features run. */
+/** Assert core auth secrets are present before sign-in features run. */
 export function assertAuthEnv(env: ServerEnv = getServerEnv()) {
-  const missing = [
-    !env.AUTH_SECRET && "AUTH_SECRET",
-    !env.AUTH_GITHUB_ID && "AUTH_GITHUB_ID",
-    !env.AUTH_GITHUB_SECRET && "AUTH_GITHUB_SECRET",
-  ].filter(Boolean);
-
-  if (missing.length > 0) {
+  if (!env.AUTH_SECRET) {
     throw new Error(
-      `Missing auth environment variables required for sign-in: ${missing.join(", ")}`,
+      "Missing auth environment variable required for sign-in: AUTH_SECRET",
     );
   }
 }

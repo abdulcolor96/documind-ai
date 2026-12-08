@@ -2,7 +2,7 @@
 
 **Status:** Implemented (Phases 1–6)  
 **Runtime target:** Node.js 22+, npm, Next.js 16 App Router modular monolith.  
-**Hosting target:** Vercel + Neon (pgvector) + Backblaze B2 (S3-compatible) + Upstash Redis.  
+**Hosting target:** Vercel + Neon (pgvector) + Backblaze B2 (S3-compatible).  
 *(Earlier planning referenced Cloudflare R2; the portfolio deployment uses B2 with the same `StorageAdapter` / `S3_*` env contract.)*
 
 ## Product architecture
@@ -162,7 +162,7 @@ Confirm exact package versions at install time; verify AI SDK APIs against the i
 | TXT | Node UTF-8 decode | Reject non-text encodings with a clear error. |
 | Object storage | `StorageAdapter` | Local filesystem in development; **S3-compatible** object storage in production (**Backblaze B2** for this portfolio; Cloudflare R2 was an earlier reference option). |
 | Markdown | `react-markdown` + strict rehype sanitization | No raw HTML from model output. |
-| Rate limits | Simple DB/memory limiter first; Upstash optional for production | Applied to upload, embed/retry, chat. |
+| Rate limits | In-memory sliding window (per app instance) | Applied to upload, retry, chat, auth, and demo. |
 
 ## Ingestion design
 

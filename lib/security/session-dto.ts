@@ -7,6 +7,7 @@ export type PublicSessionUser = {
   name?: string | null;
   email?: string | null;
   image?: string | null;
+  isDemo: boolean;
 };
 
 export type PublicSession = {
@@ -21,6 +22,7 @@ export function toPublicSession(input: {
     name?: string | null;
     email?: string | null;
     image?: string | null;
+    isDemo?: boolean | null;
   } | null;
 }): PublicSession | null {
   if (!input.user?.id || !input.expires) {
@@ -39,6 +41,7 @@ export function toPublicSession(input: {
       name: input.user.name ?? null,
       email: input.user.email ?? null,
       image: input.user.image ?? null,
+      isDemo: Boolean(input.user.isDemo),
     },
   };
 }

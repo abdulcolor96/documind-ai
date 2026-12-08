@@ -1,14 +1,14 @@
 import { jsonCreated, jsonError } from "@/lib/api";
 import { validationError } from "@/lib/errors";
 import { assertSameOriginMutation } from "@/lib/security/request-origin";
-import { requireUser } from "@/server/auth/session";
+import { requireWritableUser } from "@/server/auth/session";
 import { uploadDocument } from "@/server/documents/upload";
 import { assertUploadRateLimit } from "@/server/rate-limit";
 
 export async function POST(request: Request) {
   try {
     assertSameOriginMutation(request);
-    const user = await requireUser();
+    const user = await requireWritableUser();
     await assertUploadRateLimit(user.id, request);
 
     const form = await request.formData();

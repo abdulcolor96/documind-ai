@@ -11,6 +11,18 @@ test.describe("public routes", () => {
   test("sign-in page is reachable", async ({ page }) => {
     await page.goto("/sign-in");
     await expect(page.getByRole("heading", { name: /DocuMind/i })).toBeVisible();
+    await expect(
+      page.getByRole("button", { name: /Continue with Email/i }),
+    ).toBeVisible();
+    await expect(
+      page.getByRole("button", { name: /Try Demo Workspace/i }),
+    ).toBeVisible();
+  });
+
+  test("sign-up page is reachable", async ({ page }) => {
+    await page.goto("/sign-up");
+    await expect(page.getByRole("heading", { name: /DocuMind/i })).toBeVisible();
+    await expect(page.getByLabel(/^Name$/i)).toBeVisible();
   });
 
   test("protected app routes redirect anonymous users to sign-in", async ({

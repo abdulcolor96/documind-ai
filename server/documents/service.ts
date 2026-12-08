@@ -5,6 +5,7 @@ import { z } from "zod";
 
 import { notFound, validationError } from "@/lib/errors";
 import { prisma } from "@/lib/prisma";
+import { assertUserIdWritable } from "@/server/auth/demo-guard";
 
 const listSchema = z.object({
   status: z
@@ -144,6 +145,7 @@ export async function updateDocument(
   id: string,
   input: z.infer<typeof updateSchema>,
 ) {
+  await assertUserIdWritable(userId);
   const data = updateSchema.parse(input);
   if (data.title === undefined && data.collectionId === undefined) {
     throw validationError("No fields to update.");
@@ -184,6 +186,7 @@ export async function updateDocument(
 }
 
 export async function deleteDocument(userId: string, id: string) {
+  await assertUserIdWritable(userId);
   const existing = await prisma.document.findFirst({
     where: { id, userId },
     select: { id: true, storageKey: true },

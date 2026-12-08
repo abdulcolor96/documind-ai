@@ -53,7 +53,11 @@ export default async function DocumentsPage({
     <div className="space-y-6">
       <PageHeader
         title="Documents"
-        description="Upload PDF, DOCX and TXT. Search, filter, and organize files while ingestion runs in the background."
+        description={
+          user.isDemo
+            ? "Browse sample documents in the shared read-only demo workspace."
+            : "Upload PDF, DOCX and TXT. Search, filter, and organize files while ingestion runs in the background."
+        }
       />
       <Suspense
         fallback={
@@ -70,6 +74,7 @@ export default async function DocumentsPage({
           maxDocuments={env.MAX_DOCUMENTS_PER_USER}
           maxStorageBytes={env.MAX_STORAGE_BYTES_PER_USER}
           initialQuery={initialQuery}
+          readOnly={user.isDemo}
         />
       </Suspense>
     </div>

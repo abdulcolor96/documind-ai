@@ -8,7 +8,7 @@
 - **Auth:** Auth.js session cookie (GitHub OAuth + database sessions). Missing/invalid → `401`. Session JSON is a public DTO only (no `sessionToken`).
 - **Ownership:** Every ID is resolved in a query scoped by `userId`. Cross-user IDs → `404` (not `403`) to avoid existence leaks.
 - **Origin:** Mutating browser routes check `Origin`/`Referer` against `NEXT_PUBLIC_APP_URL` (production requires one of them).
-- **Rate limits:** `POST /api/chat`, `POST /api/documents/upload`, and `POST /api/documents/[id]/retry` are limited per user (Upstash in production; in-memory locally) → `429 RATE_LIMITED`.
+- **Rate limits:** `POST /api/chat`, `POST /api/documents/upload`, and `POST /api/documents/[id]/retry` are limited per user with an in-memory sliding window (per application instance) → `429 RATE_LIMITED`.
 - **Validation:** Zod at the boundary. Invalid body/query → `400` with `{ error: { code, message } }`.
 - **Errors:** Stable `code` strings for UI; no stack traces or secrets in responses.
 - **IDs:** `cuid` / `uuid` strings.

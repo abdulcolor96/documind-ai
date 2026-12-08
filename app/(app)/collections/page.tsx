@@ -30,11 +30,16 @@ export default async function CollectionsPage() {
     <div className="space-y-6">
       <PageHeader
         title="Collections"
-        description="Organize documents into folders you own. Assign files, then open them in Documents or Chat."
+        description={
+          user.isDemo
+            ? "Browse sample collections in the shared read-only demo workspace."
+            : "Organize documents into folders you own. Assign files, then open them in Documents or Chat."
+        }
       />
       <CollectionsManager
         initialCollections={collections as CollectionDto[]}
         documents={documentPage.documents as DocumentDto[]}
+        readOnly={user.isDemo}
       />
     </div>
   );

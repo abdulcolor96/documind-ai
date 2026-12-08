@@ -5,6 +5,7 @@ import { z } from "zod";
 
 import { conflict, notFound, validationError } from "@/lib/errors";
 import { prisma } from "@/lib/prisma";
+import { assertUserIdWritable } from "@/server/auth/demo-guard";
 
 const createSchema = z.object({
   name: z.string().trim().min(1).max(120),
@@ -39,6 +40,7 @@ export async function createCollection(
   userId: string,
   input: z.infer<typeof createSchema>,
 ) {
+  await assertUserIdWritable(userId);
   const data = createSchema.parse(input);
 
   try {
@@ -77,6 +79,7 @@ export async function updateCollection(
   id: string,
   input: z.infer<typeof updateSchema>,
 ) {
+  await assertUserIdWritable(userId);
   const data = updateSchema.parse(input);
   if (data.name === undefined && data.description === undefined) {
     throw validationError("No fields to update.");
@@ -123,6 +126,7 @@ export async function updateCollection(
 }
 
 export async function deleteCollection(userId: string, id: string) {
+  await assertUserIdWritable(userId);
   const existing = await prisma.collection.findFirst({
     where: { id, userId },
     select: { id: true },

@@ -4,6 +4,7 @@ import { z } from "zod";
 
 import { notFound, scopeLocked, validationError } from "@/lib/errors";
 import { prisma } from "@/lib/prisma";
+import { assertUserIdWritable } from "@/server/auth/demo-guard";
 
 const createSchema = z.object({
   title: z.string().trim().min(1).max(200).optional(),
@@ -58,6 +59,7 @@ export async function createConversation(
   userId: string,
   input: z.infer<typeof createSchema>,
 ) {
+  await assertUserIdWritable(userId);
   const data = createSchema.parse(input);
   await assertOwnedDocuments(userId, data.documentIds);
 
@@ -133,6 +135,7 @@ export async function updateConversation(
   id: string,
   input: z.infer<typeof updateSchema>,
 ) {
+  await assertUserIdWritable(userId);
   const data = updateSchema.parse(input);
   if (data.title === undefined && data.documentIds === undefined) {
     throw validationError("No fields to update.");
@@ -195,6 +198,7 @@ export async function updateConversation(
 }
 
 export async function deleteConversation(userId: string, id: string) {
+  await assertUserIdWritable(userId);
   const existing = await prisma.conversation.findFirst({
     where: { id, userId },
     select: { id: true },

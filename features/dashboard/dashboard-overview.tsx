@@ -50,9 +50,11 @@ function StatCard({
 export function DashboardOverview({
   overview,
   storageLimitBytes,
+  readOnly = false,
 }: {
   overview: Overview;
   storageLimitBytes: number;
+  readOnly?: boolean;
 }) {
   const {
     documentCount,
@@ -95,7 +97,7 @@ export function DashboardOverview({
         />
       </div>
 
-      {isEmpty ? (
+      {isEmpty && !readOnly ? (
         <EmptyState
           icon={UploadCloudIcon}
           title="Your workspace is ready"
@@ -174,12 +176,16 @@ export function DashboardOverview({
               <h2 className="text-sm font-medium">Recent conversations</h2>
             </div>
             <Button asChild size="xs" variant="ghost">
-              <Link href="/chat">Open chat</Link>
+              <Link href="/chat">
+                {readOnly ? "View examples" : "Open chat"}
+              </Link>
             </Button>
           </div>
           {recentConversations.length === 0 ? (
             <p className="px-4 py-8 text-sm text-muted-foreground">
-              No chats yet. Start one after a document is ready.
+              {readOnly
+                ? "No example conversations in this demo workspace yet."
+                : "No chats yet. Start one after a document is ready."}
             </p>
           ) : (
             <ul className="divide-y">

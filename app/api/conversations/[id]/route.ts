@@ -1,6 +1,6 @@
 import { jsonError, jsonOk } from "@/lib/api";
 import { assertSameOriginMutation } from "@/lib/security/request-origin";
-import { requireUser } from "@/server/auth/session";
+import { requireUser, requireWritableUser } from "@/server/auth/session";
 import {
   deleteConversation,
   getConversation,
@@ -25,7 +25,7 @@ export async function GET(_request: Request, context: RouteContext) {
 export async function PATCH(request: Request, context: RouteContext) {
   try {
     assertSameOriginMutation(request);
-    const user = await requireUser();
+    const user = await requireWritableUser();
     const { id } = await context.params;
     const body = await request.json();
     const conversation = await updateConversation(user.id, id, body);
@@ -38,7 +38,7 @@ export async function PATCH(request: Request, context: RouteContext) {
 export async function DELETE(request: Request, context: RouteContext) {
   try {
     assertSameOriginMutation(request);
-    const user = await requireUser();
+    const user = await requireWritableUser();
     const { id } = await context.params;
     const result = await deleteConversation(user.id, id);
     return jsonOk(result);

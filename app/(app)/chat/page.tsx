@@ -56,9 +56,12 @@ export default async function ChatPage({ searchParams }: ChatPageProps) {
   );
 
   let initialDetail: ConversationDetail | null = null;
-  let initialDraft = wantsNew || conversations.length === 0;
+  // Demo workspace cannot create live chats — never open a draft compose flow.
+  let initialDraft = user.isDemo
+    ? false
+    : wantsNew || conversations.length === 0;
 
-  if (!wantsNew) {
+  if (user.isDemo || !wantsNew) {
     const targetId =
       (requestedId &&
         conversations.some((conversation) => conversation.id === requestedId) &&
@@ -74,7 +77,7 @@ export default async function ChatPage({ searchParams }: ChatPageProps) {
         initialDraft = false;
       } catch {
         initialDetail = null;
-        initialDraft = true;
+        initialDraft = !user.isDemo;
       }
     }
   }
@@ -83,7 +86,11 @@ export default async function ChatPage({ searchParams }: ChatPageProps) {
     <div className="flex h-[calc(100svh-8.5rem)] min-h-[32rem] flex-col gap-4">
       <PageHeader
         title="Chat"
-        description="Ask grounded questions with streaming answers and verifiable citations. Document scope locks after the first message."
+        description={
+          user.isDemo
+            ? "Browse example conversations from the shared demo. Live AI chat is unavailable here."
+            : "Ask grounded questions with streaming answers and verifiable citations. Document scope locks after the first message."
+        }
       />
       <Suspense
         fallback={
@@ -100,6 +107,7 @@ export default async function ChatPage({ searchParams }: ChatPageProps) {
           initialDraft={initialDraft}
           readyDocuments={readyDocuments}
           collections={collections as CollectionDto[]}
+          readOnly={user.isDemo}
         />
       </Suspense>
     </div>

@@ -19,11 +19,13 @@ export type SidebarConversation = {
 type AppSidebarProps = {
   onNavigate?: () => void;
   recentConversations?: SidebarConversation[];
+  isDemo?: boolean;
 };
 
 export function AppSidebar({
   onNavigate,
   recentConversations = [],
+  isDemo = false,
 }: AppSidebarProps) {
   const pathname = usePathname();
 
@@ -82,7 +84,7 @@ export function AppSidebar({
       <div className="flex min-h-0 flex-1 flex-col px-3 pb-3">
         <div className="mb-2 flex items-center justify-between px-1">
           <p className="text-[11px] font-medium tracking-wide text-muted-foreground uppercase">
-            Recent chats
+            {isDemo ? "Example chats" : "Recent chats"}
           </p>
           <Link
             href="/chat"
@@ -124,8 +126,9 @@ export function AppSidebar({
 
       <div className="border-t border-sidebar-border p-3">
         <p className="rounded-lg bg-sidebar-accent/70 px-3 py-2.5 text-xs leading-relaxed text-muted-foreground">
-          Answers cite retrieved chunks from documents you select. Scope locks
-          after the first message in a chat.
+          {isDemo
+            ? "Demo is read-only: browse sample documents, collections, and example chats. Live AI replies are unavailable here."
+            : "Answers cite retrieved chunks from documents you select. Scope locks after the first message in a chat."}
         </p>
       </div>
     </div>

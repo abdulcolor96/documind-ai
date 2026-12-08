@@ -37,6 +37,7 @@ import type {
   ReadyDocumentOption,
 } from "@/features/chat/types";
 import type { CollectionDto } from "@/features/collections/types";
+import { DEMO_LIVE_CHAT_DISABLED_REASON } from "@/lib/auth/demo-constants";
 import { cn } from "@/lib/utils";
 
 type ChatWorkspaceProps = {
@@ -45,6 +46,8 @@ type ChatWorkspaceProps = {
   initialDraft: boolean;
   readyDocuments: ReadyDocumentOption[];
   collections: CollectionDto[];
+  /** Server-derived demo flag — UI only; APIs still enforce authorization. */
+  readOnly?: boolean;
 };
 
 export function ChatWorkspace({
@@ -53,6 +56,7 @@ export function ChatWorkspace({
   initialDraft,
   readyDocuments,
   collections,
+  readOnly = false,
 }: ChatWorkspaceProps) {
   const router = useRouter();
   const searchParams = useSearchParams();
@@ -170,6 +174,9 @@ export function ChatWorkspace({
   }, [activeId, draftMode, refreshSummaries]);
 
   function startNewDraft(options?: { pushUrl?: boolean }) {
+    if (readOnly) {
+      return;
+    }
     loadGeneration.current += 1;
     setDraftMode(true);
     setActiveId(null);
@@ -191,6 +198,12 @@ export function ChatWorkspace({
       if (cancelled) return;
 
       if (urlWantsNew) {
+        if (readOnly) {
+          if (conversations[0]) {
+            void loadConversation(conversations[0].id, { pushUrl: true });
+          }
+          return;
+        }
         if (!draftMode || activeId != null) {
           startNewDraft({ pushUrl: false });
         }
@@ -206,7 +219,9 @@ export function ChatWorkspace({
         );
         if (!known) {
           setLoadError("That conversation was not found.");
-          startNewDraft({ pushUrl: false });
+          if (!readOnly) {
+            startNewDraft({ pushUrl: false });
+          }
           return;
         }
         void loadConversation(urlConversationId, { pushUrl: false });
@@ -245,6 +260,10 @@ export function ChatWorkspace({
   }
 
   function createConversation() {
+    if (readOnly) {
+      toast.error("Live chat is unavailable in the demo workspace.");
+      return;
+    }
     if (readyDocuments.length === 0) {
       toast.error("Upload and process at least one document first.");
       return;
@@ -299,7 +318,7 @@ export function ChatWorkspace({
   }
 
   async function confirmDelete() {
-    if (!deleteTarget) return;
+    if (readOnly || !deleteTarget) return;
     const id = deleteTarget.id;
     setBusyId(id);
     try {
@@ -336,8 +355,9 @@ export function ChatWorkspace({
 
   const selectionLocked = !draftMode && Boolean(detail?.scopeLocked);
 
-  const disabledReason =
-    readyDocuments.length === 0
+  const disabledReason = readOnly
+    ? DEMO_LIVE_CHAT_DISABLED_REASON
+    : readyDocuments.length === 0
       ? "Upload and finish processing a document before chatting."
       : draftMode || !detail
         ? "Create a conversation with selected documents to start chatting."
@@ -358,11 +378,13 @@ export function ChatWorkspace({
       <div className="space-y-2 border-b px-3 py-2.5">
         <p className="text-sm font-medium">Documents</p>
         <p className="text-[11px] text-muted-foreground">
-          {selectionLocked
-            ? "Scope is locked for this chat. Start a new conversation to change documents."
-            : "Select ready documents or a collection before starting a chat."}
+          {readOnly
+            ? "Sample documents that ground the example conversations. Live chat is unavailable in the demo."
+            : selectionLocked
+              ? "Scope is locked for this chat. Start a new conversation to change documents."
+              : "Select ready documents or a collection before starting a chat."}
         </p>
-        {collections.length > 0 && !selectionLocked ? (
+        {collections.length > 0 && !selectionLocked && !readOnly ? (
           <div className="flex gap-1.5">
             <select
               className="h-7 min-w-0 flex-1 rounded-md border border-input bg-transparent px-2 text-xs"
@@ -400,6 +422,26 @@ export function ChatWorkspace({
           ) : (
             filteredDocuments.map((document) => {
               const checked = selectedDocIds.includes(document.id);
+              if (readOnly) {
+                return (
+                  <div
+                    key={document.id}
+                    className={cn(
+                      "w-full rounded-lg border px-2.5 py-2 text-left text-sm",
+                      checked
+                        ? "border-foreground/20 bg-background shadow-sm"
+                        : "border-transparent bg-transparent",
+                    )}
+                  >
+                    <span className="line-clamp-2 font-medium">
+                      {document.title}
+                    </span>
+                    <span className="mt-1 block truncate text-[11px] text-muted-foreground">
+                      {document.originalFilename}
+                    </span>
+                  </div>
+                );
+              }
               return (
                 <button
                   key={document.id}
@@ -427,7 +469,8 @@ export function ChatWorkspace({
           )}
         </div>
       </ScrollArea>
-      {(draftMode || (detail && !detail.scopeLocked)) &&
+      {!readOnly &&
+      (draftMode || (detail && !detail.scopeLocked)) &&
       selectedDocIds.length > 0 ? (
         <>
           <Separator />
@@ -455,17 +498,21 @@ export function ChatWorkspace({
   const historyPanel = (
     <aside className="flex max-h-64 min-h-0 flex-col rounded-xl border bg-card/70 shadow-sm lg:max-h-none">
       <div className="flex items-center justify-between gap-2 border-b px-3 py-2.5">
-        <p className="text-sm font-medium">History</p>
-        <Button
-          type="button"
-          size="sm"
-          variant="outline"
-          onClick={() => startNewDraft()}
-          disabled={creating}
-        >
-          <MessageSquarePlusIcon data-icon="inline-start" />
-          New
-        </Button>
+        <p className="text-sm font-medium">
+          {readOnly ? "Example chats" : "History"}
+        </p>
+        {!readOnly ? (
+          <Button
+            type="button"
+            size="sm"
+            variant="outline"
+            onClick={() => startNewDraft()}
+            disabled={creating}
+          >
+            <MessageSquarePlusIcon data-icon="inline-start" />
+            New
+          </Button>
+        ) : null}
       </div>
       <ScrollArea className="min-h-0 flex-1">
         <div className="space-y-1 p-2">
@@ -503,17 +550,19 @@ export function ChatWorkspace({
                     {conversation.scopeLocked ? " · locked" : ""}
                   </span>
                 </button>
-                <Button
-                  type="button"
-                  size="icon-xs"
-                  variant="ghost"
-                  className="opacity-100"
-                  aria-label={`Delete conversation ${conversation.title}`}
-                  disabled={busyId === conversation.id}
-                  onClick={() => setDeleteTarget(conversation)}
-                >
-                  <Trash2Icon />
-                </Button>
+                {!readOnly ? (
+                  <Button
+                    type="button"
+                    size="icon-xs"
+                    variant="ghost"
+                    className="opacity-100"
+                    aria-label={`Delete conversation ${conversation.title}`}
+                    disabled={busyId === conversation.id}
+                    onClick={() => setDeleteTarget(conversation)}
+                  >
+                    <Trash2Icon />
+                  </Button>
+                ) : null}
               </div>
             ))
           )}
@@ -536,16 +585,20 @@ export function ChatWorkspace({
                   ? "New chat"
                   : (detail?.title ?? activeSummary?.title ?? "Chat")}
               </h2>
-              {!draftMode && detail?.scopeLocked ? (
+              {readOnly && !draftMode && detail ? (
+                <Badge variant="secondary">Example conversation</Badge>
+              ) : !draftMode && detail?.scopeLocked ? (
                 <Badge variant="secondary">Scope locked</Badge>
               ) : (
                 <Badge variant="outline">Draft scope</Badge>
               )}
             </div>
             <p className="mt-1 text-xs text-muted-foreground">
-              {scopedTitles.length > 0
-                ? `Grounded in: ${scopedTitles.join(", ")}`
-                : "Select documents above (or in the documents panel), then create a conversation."}
+              {readOnly
+                ? "Saved demo transcript for browsing — not a live model response."
+                : scopedTitles.length > 0
+                  ? `Grounded in: ${scopedTitles.join(", ")}`
+                  : "Select documents above (or in the documents panel), then create a conversation."}
             </p>
           </div>
 
@@ -561,9 +614,15 @@ export function ChatWorkspace({
               title="Conversation unavailable"
               description={loadError}
               action={
-                <Button type="button" size="sm" onClick={() => startNewDraft()}>
-                  Start a new chat
-                </Button>
+                readOnly ? (
+                  <Button asChild size="sm" variant="outline">
+                    <Link href="/documents">Browse documents</Link>
+                  </Button>
+                ) : (
+                  <Button type="button" size="sm" onClick={() => startNewDraft()}>
+                    Start a new chat
+                  </Button>
+                )
               }
             />
           ) : draftMode || !detail ? (
@@ -571,17 +630,27 @@ export function ChatWorkspace({
               className="m-4 flex-1 justify-center"
               icon={MessageSquarePlusIcon}
               title={
-                readyDocuments.length === 0
-                  ? "Upload a document first"
-                  : "Choose documents to start"
+                readOnly
+                  ? conversations.length === 0
+                    ? "No example conversations"
+                    : "Select an example conversation"
+                  : readyDocuments.length === 0
+                    ? "Upload a document first"
+                    : "Choose documents to start"
               }
               description={
-                readyDocuments.length === 0
-                  ? "Chat answers only from ready documents with embeddings. Upload a file and wait until status is ready."
-                  : "Select one or more ready documents in the documents panel, then create a conversation. Scope locks after the first message."
+                readOnly
+                  ? DEMO_LIVE_CHAT_DISABLED_REASON
+                  : readyDocuments.length === 0
+                    ? "Chat answers only from ready documents with embeddings. Upload a file and wait until status is ready."
+                    : "Select one or more ready documents in the documents panel, then create a conversation. Scope locks after the first message."
               }
               action={
-                readyDocuments.length === 0 ? (
+                readOnly ? (
+                  <Button asChild size="sm" variant="outline">
+                    <Link href="/sign-up">Create your own account</Link>
+                  </Button>
+                ) : readyDocuments.length === 0 ? (
                   <Button asChild size="sm">
                     <Link href="/documents">Go to documents</Link>
                   </Button>
@@ -609,6 +678,7 @@ export function ChatWorkspace({
               conversationId={detail.id}
               initialMessages={detail.messages}
               disabledReason={disabledReason}
+              exampleMode={readOnly}
               onSettled={() => {
                 void refreshActiveDetail();
               }}

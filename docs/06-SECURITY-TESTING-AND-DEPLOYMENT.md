@@ -15,7 +15,7 @@ Check and fix:
 - Cross-user document, chunk, conversation and citation access.
 - Upload validation, file-size limits and safe storage keys.
 - Secrets exposure in client bundles, source maps, logs and repository history.
-- Rate limiting for uploads, embedding generation and chat. Replace the Phase 4 in-memory `Map` limiter (`server/rate-limit.ts`) with a shared store suitable for Vercel serverless (recommended: Upstash Redis / Vercel KV sliding window keyed by user id). In-memory limits reset per isolate and do not coordinate across instances.
+- Rate limiting for uploads, embedding generation and chat via the in-memory limiter (`server/rate-limit.ts`). Limits are per application instance and do not coordinate across serverless isolates (accepted for portfolio scope).
 - Parameterized vector queries.
 - Prompt injection from uploaded documents.
 - Safe Markdown rendering and output handling.

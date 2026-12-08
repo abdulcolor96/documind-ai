@@ -28,9 +28,8 @@ Every mutating and read API for user data goes through ownership checks. Cross-u
 
 ## Rate limiting
 
-- Chat, upload, and document-retry endpoints are limited per authenticated user (and optionally IP).
-- Production: Upstash Redis sliding window (`UPSTASH_REDIS_REST_URL` / `UPSTASH_REDIS_REST_TOKEN`).
-- Local development: in-process Map fallback when Upstash is unset (fine for single-instance `next dev`).
+- Chat, upload, document-retry, login, registration, and demo entry are limited with an in-process sliding window.
+- Limits are **per application instance** and are not distributed across serverless isolates (acceptable for this portfolio).
 
 ## XSS / CSRF / headers
 
@@ -48,7 +47,7 @@ Every mutating and read API for user data goes through ownership checks. Cross-u
 
 - Prompt injection from uploaded documents cannot be fully eliminated with prompt instructions alone.
 - `after()` ingestion is not a durable job queue; interrupted processing may need manual retry.
-- In-memory rate limits do not coordinate across serverless isolates — configure Upstash for production.
+- In-memory rate limits do not coordinate across serverless isolates.
 - Provider accounts may retain prompts according to their own policies; chat requests set `store: false` when supported.
 - Concurrent quota checks are best-effort, not a serializable reservation ledger.
 
@@ -58,4 +57,4 @@ Every mutating and read API for user data goes through ownership checks. Cross-u
 2. Attempt oversized / wrong-type uploads; confirm rejection.
 3. Confirm `/api/auth/session` JSON has no `sessionToken`.
 4. Confirm production responses include security headers over HTTPS.
-5. Confirm Upstash keys are set before load testing chat/upload on Vercel.
+5. Confirm repeated chat/upload eventually hit `429` under load (expect per-instance variance on Vercel).

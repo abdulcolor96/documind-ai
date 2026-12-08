@@ -3,7 +3,11 @@ import { NextResponse } from "next/server";
 import { auth } from "@/auth";
 import { sanitizeCallbackUrl } from "@/lib/auth/callback-url";
 
-const publicPaths = new Set(["/sign-in", "/api/health"]);
+const publicPaths = new Set([
+  "/sign-in",
+  "/sign-up",
+  "/api/health",
+]);
 
 function isPublicPath(pathname: string) {
   if (publicPaths.has(pathname)) {
@@ -14,6 +18,8 @@ function isPublicPath(pathname: string) {
   }
   return false;
 }
+
+const authEntryPaths = new Set(["/sign-in", "/sign-up"]);
 
 export default auth((req) => {
   const { pathname, search } = req.nextUrl;
@@ -30,7 +36,7 @@ export default auth((req) => {
     return NextResponse.redirect(signInUrl);
   }
 
-  if (isLoggedIn && pathname === "/sign-in") {
+  if (isLoggedIn && authEntryPaths.has(pathname)) {
     const redirectTo = sanitizeCallbackUrl(
       req.nextUrl.searchParams.get("callbackUrl"),
       req.nextUrl.origin,

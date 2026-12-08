@@ -74,6 +74,8 @@ type DocumentLibraryProps = {
     sort?: string;
     order?: string;
   };
+  /** Server-derived demo flag — UI only; APIs still enforce authorization. */
+  readOnly?: boolean;
 };
 
 export function DocumentLibrary({
@@ -83,6 +85,7 @@ export function DocumentLibrary({
   maxDocuments,
   maxStorageBytes,
   initialQuery,
+  readOnly = false,
 }: DocumentLibraryProps) {
   const router = useRouter();
   const pathname = usePathname();
@@ -266,21 +269,28 @@ export function DocumentLibrary({
 
   return (
     <div className="space-y-6">
-      <UploadPanel
-        collectionId={collectionId || null}
-        collectionName={
-          collectionId
-            ? (collections.find((item) => item.id === collectionId)?.name ??
-              null)
-            : null
-        }
-        maxUploadBytes={maxUploadBytes}
-        maxDocuments={maxDocuments}
-        maxStorageBytes={maxStorageBytes}
-        onUploaded={(document) => {
-          setDocuments((current) => [document, ...current]);
-        }}
-      />
+      {readOnly ? (
+        <div className="rounded-xl border border-dashed bg-muted/30 px-4 py-3 text-sm text-muted-foreground">
+          Demo documents are view-only. Uploads, edits, retries, and deletes are
+          disabled in this shared workspace.
+        </div>
+      ) : (
+        <UploadPanel
+          collectionId={collectionId || null}
+          collectionName={
+            collectionId
+              ? (collections.find((item) => item.id === collectionId)?.name ??
+                null)
+              : null
+          }
+          maxUploadBytes={maxUploadBytes}
+          maxDocuments={maxDocuments}
+          maxStorageBytes={maxStorageBytes}
+          onUploaded={(document) => {
+            setDocuments((current) => [document, ...current]);
+          }}
+        />
+      )}
 
       <div className="flex flex-col gap-3 rounded-xl border bg-card/60 p-3 shadow-sm lg:flex-row lg:items-center">
         <div className="relative min-w-0 flex-1">
@@ -417,7 +427,7 @@ export function DocumentLibrary({
                       >
                         <EyeIcon />
                       </Button>
-                      {document.status === "failed" ? (
+                      {!readOnly && document.status === "failed" ? (
                         <Button
                           type="button"
                           size="icon-sm"
@@ -429,16 +439,18 @@ export function DocumentLibrary({
                           <RefreshCwIcon />
                         </Button>
                       ) : null}
-                      <Button
-                        type="button"
-                        size="icon-sm"
-                        variant="ghost"
-                        disabled={busyId === document.id}
-                        aria-label="Delete document"
-                        onClick={() => setDeleteTarget(document)}
-                      >
-                        <Trash2Icon />
-                      </Button>
+                      {!readOnly ? (
+                        <Button
+                          type="button"
+                          size="icon-sm"
+                          variant="ghost"
+                          disabled={busyId === document.id}
+                          aria-label="Delete document"
+                          onClick={() => setDeleteTarget(document)}
+                        >
+                          <Trash2Icon />
+                        </Button>
+                      ) : null}
                     </div>
                   </TableCell>
                 </TableRow>
@@ -507,21 +519,27 @@ export function DocumentLibrary({
                   <div className="space-y-1.5">
                     <dt className="text-muted-foreground">Collection</dt>
                     <dd>
-                      <select
-                        className="h-8 w-full rounded-lg border border-input bg-transparent px-2 text-sm"
-                        value={detail.collectionId ?? ""}
-                        disabled={busyId === detail.id}
-                        onChange={(event) =>
-                          void assignCollection(detail.id, event.target.value)
-                        }
-                      >
-                        <option value="">Unassigned</option>
-                        {collections.map((collection) => (
-                          <option key={collection.id} value={collection.id}>
-                            {collection.name}
-                          </option>
-                        ))}
-                      </select>
+                      {readOnly ? (
+                        <p className="text-sm">
+                          {collectionName(detail.collectionId)}
+                        </p>
+                      ) : (
+                        <select
+                          className="h-8 w-full rounded-lg border border-input bg-transparent px-2 text-sm"
+                          value={detail.collectionId ?? ""}
+                          disabled={busyId === detail.id}
+                          onChange={(event) =>
+                            void assignCollection(detail.id, event.target.value)
+                          }
+                        >
+                          <option value="">Unassigned</option>
+                          {collections.map((collection) => (
+                            <option key={collection.id} value={collection.id}>
+                              {collection.name}
+                            </option>
+                          ))}
+                        </select>
+                      )}
                     </dd>
                   </div>
                   {detail.failureMessage ? (
@@ -535,26 +553,28 @@ export function DocumentLibrary({
                     </div>
                   ) : null}
                 </dl>
-                <div className="flex flex-wrap gap-2">
-                  {detail.status === "failed" ? (
+                {!readOnly ? (
+                  <div className="flex flex-wrap gap-2">
+                    {detail.status === "failed" ? (
+                      <Button
+                        type="button"
+                        size="sm"
+                        onClick={() => void onRetry(detail.id)}
+                        disabled={busyId === detail.id}
+                      >
+                        Retry processing
+                      </Button>
+                    ) : null}
                     <Button
                       type="button"
                       size="sm"
-                      onClick={() => void onRetry(detail.id)}
-                      disabled={busyId === detail.id}
+                      variant="destructive"
+                      onClick={() => setDeleteTarget(detail)}
                     >
-                      Retry processing
+                      Delete
                     </Button>
-                  ) : null}
-                  <Button
-                    type="button"
-                    size="sm"
-                    variant="destructive"
-                    onClick={() => setDeleteTarget(detail)}
-                  >
-                    Delete
-                  </Button>
-                </div>
+                  </div>
+                ) : null}
               </div>
             </>
           ) : null}

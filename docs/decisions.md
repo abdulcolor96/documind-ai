@@ -94,7 +94,7 @@ File bytes never in Postgres.
 - Configurable **total storage quota** (`MAX_STORAGE_BYTES_PER_USER`) enforced as sum of owned document `byteSize`
 
 ### D15 — Rate limiting
-**Decision:** Application-level limiter on upload, retry/ingest, and chat (per user). DB counters or small helper first; Upstash optional if multi-instance production needs it.
+**Decision:** Application-level in-memory sliding-window limiter on upload, retry/ingest, chat, auth, and demo (per user / IP).
 
 ### D16 — Themes
 **Decision:** Light + dark via next-themes / shadcn tokens if it does not delay phase 1. Default light for screenshots.
@@ -105,9 +105,9 @@ File bytes never in Postgres.
 ### D18 — Duplicate uploads
 **Decision:** Allow duplicates; store `checksumSha256` for integrity. No MVP dedup block.
 
-### D19 — Production rate limiting
-**Decision:** Upstash Redis REST (`@upstash/ratelimit` + `@upstash/redis`) with sliding windows keyed by authenticated user (and optionally IP). In-process Map fallback when Upstash env vars are unset for local development.  
-**Why:** Vercel serverless isolates do not share memory; Phase 4’s in-memory limiter was insufficient for production.
+### D19 — Portfolio rate limiting (simplified)
+**Decision:** Keep the in-memory Map limiter only. Do not depend on Upstash Redis for this portfolio deployment.  
+**Why:** Avoid an extra paid/external service. Document that limits are per application instance and are not distributed across serverless isolates.
 
 ### D20 — Session JSON allowlist
 **Decision:** Auth.js `session` callback returns only `{ expires, user: { id, name, email, image } }`.  

@@ -1,6 +1,6 @@
 import { jsonError, jsonOk } from "@/lib/api";
 import { assertSameOriginMutation } from "@/lib/security/request-origin";
-import { requireUser } from "@/server/auth/session";
+import { requireWritableUser } from "@/server/auth/session";
 import { retryDocumentProcessing } from "@/server/documents/upload";
 import { assertUploadRateLimit } from "@/server/rate-limit";
 
@@ -11,7 +11,7 @@ type RouteContext = {
 export async function POST(request: Request, context: RouteContext) {
   try {
     assertSameOriginMutation(request);
-    const user = await requireUser();
+    const user = await requireWritableUser();
     await assertUploadRateLimit(user.id, request);
     const { id } = await context.params;
     const document = await retryDocumentProcessing(user.id, id);

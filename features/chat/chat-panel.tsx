@@ -31,7 +31,34 @@ function toUIMessages(messages: ChatMessageDto[]): UIMessage[] {
     });
 }
 
-export function ChatPanel({
+function ExampleTranscript({
+  initialMessages,
+  disabledReason,
+}: {
+  initialMessages: ChatMessageDto[];
+  disabledReason?: string | null;
+}) {
+  return (
+    <div className="flex min-h-0 flex-1 flex-col">
+      <div className="border-b bg-muted/40 px-4 py-2.5 text-center text-xs leading-relaxed text-muted-foreground">
+        Example conversation — saved demo transcript with sample citations. This
+        is not a live AI response.
+      </div>
+      <div className="min-h-0 flex-1 overflow-y-auto">
+        <ChatThread
+          messages={toUIMessages(initialMessages)}
+          isStreaming={false}
+        />
+      </div>
+      <div className="border-t bg-muted/40 px-4 py-3 text-center text-sm text-muted-foreground">
+        {disabledReason ??
+          "Live chat is unavailable for this example conversation."}
+      </div>
+    </div>
+  );
+}
+
+function LiveChatPanel({
   conversationId,
   initialMessages,
   disabledReason,
@@ -144,5 +171,38 @@ export function ChatPanel({
         />
       )}
     </div>
+  );
+}
+
+export function ChatPanel({
+  conversationId,
+  initialMessages,
+  disabledReason,
+  exampleMode = false,
+  onSettled,
+}: {
+  conversationId: string;
+  initialMessages: ChatMessageDto[];
+  disabledReason?: string | null;
+  /** Demo saved transcript — not a live AI stream. */
+  exampleMode?: boolean;
+  onSettled?: () => void;
+}) {
+  if (exampleMode) {
+    return (
+      <ExampleTranscript
+        initialMessages={initialMessages}
+        disabledReason={disabledReason}
+      />
+    );
+  }
+
+  return (
+    <LiveChatPanel
+      conversationId={conversationId}
+      initialMessages={initialMessages}
+      disabledReason={disabledReason}
+      onSettled={onSettled}
+    />
   );
 }

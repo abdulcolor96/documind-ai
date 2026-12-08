@@ -30,21 +30,37 @@ export default async function DashboardPage() {
     <div className="space-y-6">
       <PageHeader
         title="Dashboard"
-        description="Live workspace overview from your documents, collections, and chats."
+        description={
+          user.isDemo
+            ? "Overview of the shared read-only demo workspace."
+            : "Live workspace overview from your documents, collections, and chats."
+        }
         actions={
-          <div className="flex flex-wrap gap-2">
-            <Button asChild size="sm" variant="outline">
-              <Link href="/documents">Upload</Link>
-            </Button>
-            <Button asChild size="sm">
-              <Link href="/chat?new=1">New chat</Link>
-            </Button>
-          </div>
+          user.isDemo ? (
+            <div className="flex flex-wrap gap-2">
+              <Button asChild size="sm" variant="outline">
+                <Link href="/documents">Browse documents</Link>
+              </Button>
+              <Button asChild size="sm">
+                <Link href="/chat">Browse example chats</Link>
+              </Button>
+            </div>
+          ) : (
+            <div className="flex flex-wrap gap-2">
+              <Button asChild size="sm" variant="outline">
+                <Link href="/documents">Upload</Link>
+              </Button>
+              <Button asChild size="sm">
+                <Link href="/chat?new=1">New chat</Link>
+              </Button>
+            </div>
+          )
         }
       />
       <DashboardOverview
         overview={overview}
         storageLimitBytes={env.MAX_STORAGE_BYTES_PER_USER}
+        readOnly={user.isDemo}
       />
     </div>
   );

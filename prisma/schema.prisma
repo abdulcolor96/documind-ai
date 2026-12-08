@@ -36,6 +36,10 @@ model User {
   email         String?   @unique
   emailVerified DateTime?
   image         String?
+  /// Argon2id hash for credentials accounts. Null for OAuth-only / demo users.
+  passwordHash  String?
+  /// Shared read-only portfolio demo workspace identity.
+  isDemo        Boolean   @default(false)
   createdAt     DateTime  @default(now())
   updatedAt     DateTime  @updatedAt
 
@@ -46,6 +50,9 @@ model User {
   chunks        DocumentChunk[]
   conversations Conversation[]
   messages      Message[]
+
+  /// Enforced via partial unique index in SQL migration (one isDemo=true row).
+  @@index([isDemo])
 }
 
 model Account {

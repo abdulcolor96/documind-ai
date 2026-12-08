@@ -1,6 +1,6 @@
 # DocuMind AI — Deployment
 
-Target stack: **Vercel** (Next.js) · **Neon** (PostgreSQL + pgvector) · **Backblaze B2** (private objects via S3 API) · **Upstash Redis** (rate limits) · **GitHub OAuth** (Auth.js).
+Target stack: **Vercel** (Next.js) · **Neon** (PostgreSQL + pgvector) · **Backblaze B2** (private objects via S3 API) · **GitHub OAuth** (Auth.js).
 
 The storage adapter is S3-compatible. This portfolio deployment uses **Backblaze B2**. Cloudflare R2 remains a valid alternative with the same `STORAGE_DRIVER=s3` / `S3_*` variables and a different endpoint.
 
@@ -50,17 +50,9 @@ Migrations live in `prisma/migrations` and are applied with `prisma migrate depl
 
 Local `STORAGE_DRIVER=local` is rejected when `NODE_ENV=production`.
 
-## 3. Upstash Redis (rate limits)
+## 3. Rate limiting (in-memory)
 
-1. Create an Upstash Redis database.
-2. Copy REST URL + token:
-
-```text
-UPSTASH_REDIS_REST_URL=...
-UPSTASH_REDIS_REST_TOKEN=...
-```
-
-Without these, the app falls back to in-memory limits (acceptable for local single-instance only).
+Chat, upload, login, registration, and demo entry use an in-process sliding-window limiter (`server/rate-limit.ts`). Limits are **per application instance** and do **not** coordinate across Vercel serverless isolates. That is intentional for this portfolio deployment — no Redis/Upstash dependency.
 
 ## 4. GitHub OAuth
 
@@ -94,7 +86,7 @@ Optional: add a Vercel deploy hook or GitHub Action step that runs migrations be
 4. Wait until status is `ready` (**requires funded AI provider credits** for embeddings)
 5. Start a chat, stream an answer, confirm citations (**requires funded AI provider credits**)
 6. Confirm security headers on an HTTPS response
-7. Confirm rate-limit headers/behavior under repeated chat requests when Upstash is configured
+7. Confirm repeated chat/upload requests eventually return `429 RATE_LIMITED` (per-instance limits)
 
 ## Rollback and data
 

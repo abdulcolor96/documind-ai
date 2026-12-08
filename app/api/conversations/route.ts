@@ -1,6 +1,6 @@
 import { jsonCreated, jsonError, jsonOk } from "@/lib/api";
 import { assertSameOriginMutation } from "@/lib/security/request-origin";
-import { requireUser } from "@/server/auth/session";
+import { requireUser, requireWritableUser } from "@/server/auth/session";
 import {
   createConversation,
   listConversations,
@@ -19,7 +19,7 @@ export async function GET() {
 export async function POST(request: Request) {
   try {
     assertSameOriginMutation(request);
-    const user = await requireUser();
+    const user = await requireWritableUser();
     const body = await request.json();
     const conversation = await createConversation(user.id, body);
     return jsonCreated({ conversation });
