@@ -6,6 +6,13 @@ AI-powered document management and chat SaaS. Sign in with GitHub or email/passw
 
 Built as a Next.js modular monolith on **Vercel**, **Neon PostgreSQL** (pgvector), and **Backblaze B2**.
 
+## Current availability
+
+Until OpenAI billing is enabled on the live deployment:
+
+- **Document upload and management are operational** — upload files, organize collections, and browse documents.
+- **AI embedding and live RAG chat require an active OpenAI API key with available billing** — without a funded key, new documents may not reach `ready`, and live chat will not return model answers. The shared demo still exposes saved example conversations for citation UX review.
+
 ## Features
 
 - **Authentication** — Auth.js database sessions with GitHub OAuth, email/password (Argon2id), and a shared read-only demo workspace
@@ -14,7 +21,7 @@ Built as a Next.js modular monolith on **Vercel**, **Neon PostgreSQL** (pgvector
 - **Collections** — group documents for scoped organization and retrieval
 - **Object storage** — private document bytes in Backblaze B2 (S3-compatible API); local filesystem in development
 - **Neon PostgreSQL + pgvector** — relational data plus vector embeddings for similarity search
-- **RAG chat** — embeddings, scoped retrieval, streaming responses, and citation-backed answers
+- **RAG chat** — embeddings, scoped retrieval, streaming responses, and citation-backed answers (requires funded OpenAI API access)
 - **Hardening** — in-memory rate limiting (per app instance), ownership checks, security headers
 
 ## Stack
@@ -50,7 +57,7 @@ flowchart TB
 - Node.js 22+
 - Docker Desktop (local Postgres with pgvector on `127.0.0.1:5433`)
 - GitHub OAuth App (callback `http://localhost:3000/api/auth/callback/github`)
-- OpenAI-compatible API key with available credit balance
+- OpenAI-compatible API key with **available billing / credit balance** (required for embeddings and live RAG chat)
 
 ### Steps
 
@@ -82,7 +89,7 @@ Copy [`.env.example`](.env.example) and set values for your environment:
 | `AUTH_GITHUB_ID` / `AUTH_GITHUB_SECRET` | for GitHub | GitHub OAuth (email/password and demo work without these) |
 | `AUTH_URL` | prod | Canonical HTTPS origin for Auth.js |
 | `NEXT_PUBLIC_APP_URL` | yes | Public app origin (origin checks + OAuth return) |
-| `AI_PROVIDER_API_KEY` | yes | Requires an active OpenAI API credit balance for embeddings and chat |
+| `AI_PROVIDER_API_KEY` | for AI | Active OpenAI API key **with billing enabled** for embeddings and live RAG chat; document upload/management work without it |
 | `AI_PROVIDER_BASE_URL` | no | OpenAI-compatible base URL |
 | `AI_CHAT_MODEL` / `AI_EMBEDDING_MODEL` / `AI_EMBEDDING_DIMENSIONS` | no | Defaults `gpt-4o-mini` / `text-embedding-3-small` / `1536` |
 | `STORAGE_DRIVER` | yes | `local` (dev) or `s3` (prod B2) |
