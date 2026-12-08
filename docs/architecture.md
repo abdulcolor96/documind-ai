@@ -2,7 +2,8 @@
 
 **Status:** Implemented (Phases 1–6)  
 **Runtime target:** Node.js 22+, npm, Next.js 16 App Router modular monolith.  
-**Hosting target:** Vercel + Neon (pgvector) + Cloudflare R2 + Upstash Redis.
+**Hosting target:** Vercel + Neon (pgvector) + Backblaze B2 (S3-compatible) + Upstash Redis.  
+*(Earlier planning referenced Cloudflare R2; the portfolio deployment uses B2 with the same `StorageAdapter` / `S3_*` env contract.)*
 
 ## Product architecture
 
@@ -16,7 +17,7 @@ DocuMind AI is a modular monolith: one Next.js App Router application that owns 
 | `users` | User profile reads; ownership identity |
 | `collections` | Folder CRUD and document membership |
 | `documents` | Upload metadata, status, quotas, delete, library queries |
-| `storage` | File bytes via adapter (local / Cloudflare R2) |
+| `storage` | File bytes via adapter (local / S3-compatible; prod: Backblaze B2) |
 | `ingestion` | Extract → normalize → chunk → embed → persist |
 | `embeddings` | Provider-isolated embedding client + batching |
 | `retrieval` | Scoped vector search + similarity threshold + context budget |
@@ -82,7 +83,7 @@ flowchart TB
   subgraph Providers["Server-only providers"]
     LLM["OpenAI-compatible chat"]
     Emb["Embedding model"]
-    Obj["Local FS / Cloudflare R2"]
+    Obj["Local FS / S3-compatible (B2)"]
   end
 
   UI --> API
@@ -159,7 +160,7 @@ Confirm exact package versions at install time; verify AI SDK APIs against the i
 | PDF | **unpdf** | Per-page text; no native deps; Node runtime. |
 | DOCX | **mammoth** | Text + lightweight structure. |
 | TXT | Node UTF-8 decode | Reject non-text encodings with a clear error. |
-| Object storage | `StorageAdapter` | Local filesystem in development; **Cloudflare R2** (S3-compatible) in production. |
+| Object storage | `StorageAdapter` | Local filesystem in development; **S3-compatible** object storage in production (**Backblaze B2** for this portfolio; Cloudflare R2 was an earlier reference option). |
 | Markdown | `react-markdown` + strict rehype sanitization | No raw HTML from model output. |
 | Rate limits | Simple DB/memory limiter first; Upstash optional for production | Applied to upload, embed/retry, chat. |
 
@@ -251,7 +252,7 @@ Never commit real values. Ship `.env.example` with placeholders only.
 
 - **App:** Vercel (Node.js runtime for parse/ingest routes; not Edge for PDF/DOCX).
 - **DB:** Neon PostgreSQL with pgvector.
-- **Files:** Cloudflare R2 (S3-compatible) in production. Local disk is development-only.
+- **Files:** S3-compatible object storage in production (**Backblaze B2** for this portfolio; R2 remains a compatible alternative). Local disk is development-only.
 
 ## Non-goals in this architecture
 

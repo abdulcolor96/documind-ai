@@ -62,7 +62,9 @@ Official docs consulted at planning time: Next.js 16.x release notes, AI SDK App
 **Decision:**
 - **App:** Vercel (Node.js runtime for parse/ingest; not Edge for PDF/DOCX)
 - **Database:** Neon PostgreSQL with pgvector
-- **Files:** `StorageAdapter` — local FS in development; **Cloudflare R2** (S3-compatible) in production  
+- **Files:** `StorageAdapter` — local FS in development; **S3-compatible** object storage in production  
+**Original reference option:** Cloudflare R2 (same `STORAGE_DRIVER=s3` / `S3_*` contract).  
+**Current portfolio deployment:** **Backblaze B2** (keyID → `S3_ACCESS_KEY_ID`, applicationKey → `S3_SECRET_ACCESS_KEY`).  
 File bytes never in Postgres.
 
 ### D9 — Ingestion execution (approved)

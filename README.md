@@ -1,28 +1,33 @@
 # DocuMind AI
 
-Authenticated AI document assistant. Upload PDF, DOCX, or TXT files, organize them into collections, and ask grounded questions with streaming answers and source citations.
+**Live demo:** [https://documind-ai-rouge.vercel.app](https://documind-ai-rouge.vercel.app)
 
-Built as a Next.js modular monolith for a credible portfolio deployment on Vercel + Neon + Cloudflare R2.
+AI-powered document management and chat SaaS. Sign in with GitHub, upload documents, organize them into collections, and ask grounded questions with streaming answers and source citations.
 
-## Status
+Built as a Next.js modular monolith for portfolio deployment on **Vercel**, **Neon PostgreSQL** (pgvector), and **Backblaze B2**.
 
-Phases 1–6 implemented:
+## Features
 
-- Auth.js GitHub OAuth with database sessions and ownership isolation
-- Document upload, extraction, chunking, embeddings into pgvector
-- Scoped RAG retrieval + streaming chat with citations
-- Product UI (dashboard, documents, collections, chat)
-- Security hardening, Upstash-backed rate limits, CI, deployment docs
-
-**Production readiness:** application code and automated checks are in place. A live production URL is not claimed until you deploy and complete the post-deploy verification in `docs/deployment.md`, including a funded AI provider and real OAuth callback.
+- **GitHub authentication** — Auth.js OAuth with database sessions and per-user ownership isolation
+- **Dashboard** — workspace overview: document counts, processing status, recent activity
+- **Document upload** — PDF, DOCX, and TXT with server-side extraction, chunking, and status lifecycle
+- **Collections** — group documents for scoped organization and retrieval
+- **Object storage** — private document bytes in Backblaze B2 (S3-compatible API); local filesystem in development
+- **Neon PostgreSQL + pgvector** — relational data plus vector embeddings for similarity search
+- **RAG chat** — embeddings, scoped retrieval, streaming responses, and citation-backed answers
+- **Hardening** — rate limiting (Upstash in production), ownership checks, security headers
 
 ## Stack
 
-- Next.js 16 · React 19 · TypeScript · Tailwind 4 · shadcn/ui
-- Prisma 7 · PostgreSQL / pgvector · Auth.js (GitHub)
-- AI SDK 7 · `@ai-sdk/openai`
-- Cloudflare R2 (S3 API) · Upstash Redis (rate limits)
-- Vitest · Playwright (public-route E2E)
+| Layer | Choices |
+| --- | --- |
+| App | Next.js 16 · React 19 · TypeScript · Tailwind 4 · shadcn/ui |
+| Auth | Auth.js (GitHub OAuth) + Prisma adapter |
+| Data | Prisma 7 · `@prisma/adapter-pg` · Neon PostgreSQL · pgvector |
+| AI | AI SDK 7 · `@ai-sdk/openai` (OpenAI-compatible chat + embeddings) |
+| Storage | Backblaze B2 via S3 API (`STORAGE_DRIVER=s3`) · local disk in dev |
+| Limits | Upstash Redis (production) · in-process fallback locally |
+| Quality | Vitest · Playwright (public-route E2E) |
 
 ## Architecture
 
@@ -32,12 +37,14 @@ flowchart TB
   Next --> Auth["Auth.js + GitHub"]
   Next --> Dom["Documents · Collections · Chat"]
   Dom --> Neon["Neon Postgres + pgvector"]
-  Dom --> R2["Cloudflare R2"]
+  Dom --> B2["Backblaze B2"]
   Dom --> AI["OpenAI-compatible APIs"]
   Next --> Upstash["Upstash Redis rate limits"]
 ```
 
-See `docs/architecture.md` and `docs/rag-pipeline.md` for deeper diagrams.
+**Request path (high level):** authenticated upload → extract/chunk → embed into pgvector → chat retrieves top-k chunks → model streams an answer with citations.
+
+Deeper diagrams: [`docs/architecture.md`](docs/architecture.md), [`docs/rag-pipeline.md`](docs/rag-pipeline.md).
 
 ## Local setup
 
@@ -46,13 +53,13 @@ See `docs/architecture.md` and `docs/rag-pipeline.md` for deeper diagrams.
 - Node.js 22+
 - Docker Desktop (local Postgres with pgvector on `127.0.0.1:5433`)
 - GitHub OAuth App (callback `http://localhost:3000/api/auth/callback/github`)
-- OpenAI-compatible API key with embedding + chat access
+- OpenAI-compatible API key **with available credit balance** for embeddings and chat
 
 ### Steps
 
 ```bash
 cp .env.example .env
-# fill AUTH_*, AI_PROVIDER_API_KEY, etc.
+# fill AUTH_*, AI_PROVIDER_API_KEY, and other values from .env.example
 
 npm install
 npm run db:up
@@ -63,24 +70,29 @@ npm run dev
 
 Open [http://localhost:3000](http://localhost:3000).
 
+`npm install` runs `prisma generate` via `postinstall`. You can also run `npm run db:generate` explicitly.
+
 ## Environment variables
+
+Copy [`.env.example`](.env.example) and set values for your environment. Summary:
 
 | Variable | Required | Purpose |
 | --- | --- | --- |
-| `DATABASE_URL` | yes | Postgres / Neon connection |
+| `DATABASE_URL` | yes | Postgres / Neon (pooled URL for app runtime) |
+| `DATABASE_URL_UNPOOLED` | Neon | Direct URL for Prisma migrate / schema tooling |
 | `AUTH_SECRET` | yes | Auth.js secret |
 | `AUTH_GITHUB_ID` / `AUTH_GITHUB_SECRET` | yes | GitHub OAuth |
 | `AUTH_URL` | prod | Canonical HTTPS origin for Auth.js |
 | `NEXT_PUBLIC_APP_URL` | yes | Public app origin (origin checks + OAuth return) |
-| `AI_PROVIDER_API_KEY` | yes | Embeddings + chat |
+| `AI_PROVIDER_API_KEY` | yes* | Embeddings + chat (*needs funded provider balance) |
 | `AI_PROVIDER_BASE_URL` | no | OpenAI-compatible base URL |
 | `AI_CHAT_MODEL` / `AI_EMBEDDING_MODEL` / `AI_EMBEDDING_DIMENSIONS` | no | Defaults `gpt-4o-mini` / `text-embedding-3-small` / `1536` |
-| `STORAGE_DRIVER` | yes | `local` (dev) or `s3` (prod R2) |
-| `S3_*` | prod | R2 bucket, endpoint, keys |
+| `STORAGE_DRIVER` | yes | `local` (dev) or `s3` (prod B2) |
+| `S3_BUCKET` / `S3_REGION` / `S3_ENDPOINT` / `S3_ACCESS_KEY_ID` / `S3_SECRET_ACCESS_KEY` | prod | Backblaze B2 S3-compatible credentials |
 | `UPSTASH_REDIS_REST_URL` / `UPSTASH_REDIS_REST_TOKEN` | prod | Shared rate limits |
 | `CHAT_RATE_LIMIT_PER_MINUTE` / `UPLOAD_RATE_LIMIT_PER_MINUTE` | no | Defaults 20 / 10 |
 
-Full deployment walkthrough: [`docs/deployment.md`](docs/deployment.md). Security notes: [`docs/security.md`](docs/security.md).
+Full walkthrough: [`docs/deployment.md`](docs/deployment.md). Security notes: [`docs/security.md`](docs/security.md).
 
 ## Scripts
 
@@ -118,21 +130,40 @@ $env:LIVE_AI_SMOKE="1"; npm run test:live-ai
 LIVE_AI_SMOKE=1 npm run test:live-ai
 ```
 
-## Deployment (summary)
+## Deployment
 
-1. Provision Neon with pgvector → set `DATABASE_URL` → `prisma migrate deploy`
-2. Provision private R2 bucket → set `STORAGE_DRIVER=s3` and `S3_*`
-3. Provision Upstash Redis → set REST URL/token
-4. Configure GitHub OAuth callback to `https://<host>/api/auth/callback/github`
-5. Set AI provider key with available credits
-6. Deploy to Vercel and run the verification checklist in `docs/deployment.md`
+**Production URL:** [https://documind-ai-rouge.vercel.app](https://documind-ai-rouge.vercel.app)
+
+| Service | Role |
+| --- | --- |
+| **Vercel** | Next.js hosting, env vars, builds (`postinstall` → `prisma generate`) |
+| **Neon** | PostgreSQL + pgvector; apply migrations with `prisma migrate deploy` |
+| **Backblaze B2** | Private object storage via S3 API (`STORAGE_DRIVER=s3`) |
+| **Upstash Redis** | Shared rate limits across serverless instances |
+| **GitHub OAuth** | Callback `https://documind-ai-rouge.vercel.app/api/auth/callback/github` |
+
+Typical production setup:
+
+1. Neon project with `vector` enabled → set `DATABASE_URL` (pooled) and `DATABASE_URL_UNPOOLED` (direct) → `prisma migrate deploy`
+2. Private B2 bucket → set `STORAGE_DRIVER=s3` and `S3_*` (endpoint like `https://s3.<region>.backblazeb2.com`)
+3. Upstash Redis → REST URL + token
+4. GitHub OAuth app pointed at the Vercel HTTPS origin
+5. Deploy on Vercel with production environment variables
+
+More detail and a verification checklist: [`docs/deployment.md`](docs/deployment.md).
+
+## AI provider note
+
+Document ingestion (embeddings) and chat depend on an **OpenAI-compatible API key with an active credit balance**. Without funded provider access, upload processing may stay in a non-ready state and chat will not return model answers.
+
+This portfolio deployment demonstrates the full product surface and infrastructure wiring. **It does not claim that embeddings or AI chat have been successfully verified end-to-end in production.**
 
 ## Limitations
 
 - Prompt injection from documents is mitigated, not eliminated
 - Ingestion uses Next.js `after()`, not a durable queue
-- Live AI tests are opt-in and require provider credits
-- Portfolio screenshots / live demo URL are not bundled; add after you deploy
+- Live AI paths are credit-gated; automated live AI tests are opt-in (`LIVE_AI_SMOKE=1`)
+- Planning docs may still record Cloudflare R2 as an earlier reference option; the live portfolio deployment uses Backblaze B2 via the same S3-compatible adapter
 
 ## Docs index
 

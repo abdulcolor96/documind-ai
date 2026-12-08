@@ -12,7 +12,7 @@
 | Git | Not initialized |
 | Docs | Prompt pack `00`–`06` + `CURSOR-RULES.md` + approved planning set |
 | Node / npm | `v22.23.1` / `10.9.8` |
-| Hosting targets | Vercel + Neon (pgvector) + Cloudflare R2 |
+| Hosting targets | Vercel + Neon (pgvector) + S3-compatible storage (planned R2; portfolio deploy: Backblaze B2) |
 
 ## Phase 0 — Architecture
 
@@ -59,7 +59,7 @@
 
 **Prompt:** `docs/03-DOCUMENT-UPLOAD-AND-INGESTION.md`
 
-1. Storage adapter: local FS (dev) + Cloudflare R2 / S3-compatible (prod).
+1. Storage adapter: local FS (dev) + S3-compatible (prod; planned against R2, portfolio uses Backblaze B2).
 2. Upload API with validation; enforce **10 MB** / file, **50** docs / user, **`MAX_STORAGE_BYTES_PER_USER`**.
 3. Extractors: unpdf / mammoth / TXT.
 4. **Token-aware** chunking (default **800** / overlap **120**) + embeddings + pgvector persistence.
@@ -102,7 +102,7 @@
 
 1. Security pass (authz, DB history trust boundary, uploads/quotas, rate limits, secrets, Markdown, prompt-injection limits, `after()` failure modes).
 2. Expand automated tests + CI workflow.
-3. Deployment docs for **Vercel + Neon + Cloudflare R2**.
+3. Deployment docs for **Vercel + Neon + S3-compatible storage** (portfolio: **Backblaze B2**; R2 remains a reference option).
 4. Update README, architecture, security, rag-pipeline, deployment docs.
 5. Portfolio screenshots and honest limitations (including no durable ingest queue; no email/password).
 6. **Verify:** all checks run and reported; deploy only with explicit approval.

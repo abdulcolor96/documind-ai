@@ -41,7 +41,7 @@ export function getStorage(): StorageAdapter {
 
   if (env.NODE_ENV === "production") {
     throw new Error(
-      "STORAGE_DRIVER=local is not allowed in production. Configure Cloudflare R2 (S3) storage.",
+      "STORAGE_DRIVER=local is not allowed in production. Configure S3-compatible object storage (STORAGE_DRIVER=s3).",
     );
   }
 

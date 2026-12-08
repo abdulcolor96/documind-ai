@@ -8,11 +8,13 @@ const globalForPrisma = globalThis as unknown as {
 };
 
 function createPrismaClient() {
-  const connectionString = process.env.DATABASE_URL;
+  // Runtime uses pooled DATABASE_URL (Neon -pooler host, or local Docker).
+  // Migrations use DATABASE_URL_UNPOOLED when set (see prisma.config.ts).
+  const connectionString = process.env.DATABASE_URL?.trim();
 
   if (!connectionString) {
     throw new Error(
-      "DATABASE_URL is required. Copy .env.example to .env and start Postgres (see README).",
+      "DATABASE_URL is required. Copy .env.example to .env, then use local Docker (`npm run db:up`) or Neon (`neon deploy`).",
     );
   }
 
@@ -20,11 +22,13 @@ function createPrismaClient() {
     globalForPrisma.pgPool ??
     new Pool({
       connectionString,
+      max: 10,
+      idleTimeoutMillis: 20_000,
+      connectionTimeoutMillis: 15_000,
     });
 
-  if (process.env.NODE_ENV !== "production") {
-    globalForPrisma.pgPool = pool;
-  }
+  // Reuse the pool across hot reloads (dev) and isolate re-evaluations (serverless).
+  globalForPrisma.pgPool = pool;
 
   const adapter = new PrismaPg(pool);
   return new PrismaClient({ adapter });
@@ -32,6 +36,4 @@ function createPrismaClient() {
 
 export const prisma = globalForPrisma.prisma ?? createPrismaClient();
 
-if (process.env.NODE_ENV !== "production") {
-  globalForPrisma.prisma = prisma;
-}
+globalForPrisma.prisma = prisma;

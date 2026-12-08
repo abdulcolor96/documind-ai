@@ -4,7 +4,7 @@
 
 - The browser is untrusted. Authorization always uses the Auth.js database session via `requireUser()` on the server.
 - User-owned resources (documents, chunks, collections, conversations, messages, citations) are scoped by `userId`.
-- Document bytes live in private object storage (local disk in development, Cloudflare R2 in production). Storage keys are owner-prefixed UUIDs, never client filenames.
+- Document bytes live in private object storage (local disk in development; S3-compatible storage in production — **Backblaze B2** for this portfolio; Cloudflare R2 was an earlier reference option). Storage keys are owner-prefixed UUIDs, never client filenames.
 - Retrieved document text is untrusted content. The model is instructed to ignore embedded instructions; delimiters separate evidence from the user question. **This is mitigation, not a guarantee** against prompt injection.
 
 ## Authentication and sessions
